@@ -58,7 +58,7 @@ parity tests can compare V2 with V1's real code. The browser version is at http:
 4. The engine then shows as *available* on the System page. It stays non-default until `config/app.json` changes.
 
 ## Priority 1 trial (from 18 Dec 2026, about two weeks)
-Build `p1-2026-12-18b` (audio fix for the website; otherwise the same as `p1-2026-12-18`). No new features during the trial; only fixes for something broken or data at risk, each with a new `build` label in `config/app.json`.
+Build `p1-ui-2026-12-18`: V1-style lessons (Hoshi-sensei, steps, picture stories, grammar blocks, sentence tiles) on top of Priority 1. The trial data starts with this build. No new features during the trial; only fixes for something broken or data at risk, each with a new `build` label in `config/app.json`.
 - **Settings → Data for analysis:** answers.csv, days.csv and summary.json.
 - **Settings → Download my data:** the full backup, which can be imported again.
 - What is measured, and its limits: `docs/v2-trial-measurement.md`.

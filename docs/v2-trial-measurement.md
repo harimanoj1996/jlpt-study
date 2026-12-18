@@ -4,6 +4,18 @@
 
 **Build `p1-2026-12-18b` (18 Dec 2026):** audio only. V2 now plays the saved voice clips first, so it works on the GitHub Pages website without the local voice server. Clips for every vocabulary word, kana and grammar example V2 reads aloud were pre-made. Nothing about questions, scheduling or measurement changed, so answers from `p1-2026-12-18` and `p1-2026-12-18b` can be analysed together.
 
+**Build `p1-ui-2026-12-18` (18 Dec 2026): the trial starts here.** At the learners' request, V1's interactive presentation was brought into V2 before any real study began:
+- Hoshi-sensei introduces each lesson and reads each step aloud, highlighting the sentence and the card being read. V1's own scripts are used, and auto-reading can be switched off in Settings.
+- Lessons go step by step: intro → new words (6 at a time) → kanji picture stories → grammar structure blocks → sentence-building tiles → questions → summary.
+- Theme colours and icons, a welcome header with an exam countdown, and a score ring with a line from Sensei at the end.
+
+What did not change: the questions, how answers are checked, what is saved, the scheduler and the planner limits.
+
+What this means for the analysis:
+- Teaching now takes longer per lesson, so `teachMs` in session events is not comparable with earlier builds.
+- The sentence-building tiles are practice only. They save no answer events, but their time counts in the session's teaching time.
+- Answers from earlier builds are test runs only and should be left out. The trial period starts with this build.
+
 ## What is recorded
 Every event is saved the moment it happens, for each user separately, in this browser's IndexedDB. Events are never edited.
 

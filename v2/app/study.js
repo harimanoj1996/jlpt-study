@@ -8,12 +8,14 @@ import { makeEvent } from '../core/events.js';
 import { STATUS_LABEL } from './labels.js';
 import { readingStates, readingQuestionWords, exampleWords } from '../core/learn/kanji-progress.js';
 import { toRomaji, fromRomaji } from '../core/learn/romaji.js';
+import { senseiPanel, bindSensei, narrate, hush, lessonIntro, wordsScript, kanaScript, kanjiScript, grammarScript, wordCard, kanaCard, kanjiMnemo, grammarPanel, orderPuzzles, orderHtml, senseiLine } from './lesson-ui.js';
+import { surface } from '../core/learn/text.js';
 
 const STATE_LABEL = { taught: 'taught', coming: 'coming later', 'not-in-course': 'not in course words yet' };
 const KIND_LABEL = { matched: '', 'sound-change': 'sound change', special: 'special whole-word reading', unlisted: 'reading not in the kanji list', unknown: '' };
 
 /** Kanji card: meaning, parts + story, on/kun readings with this user's state, and 2–4 curriculum words. */
-export function kanjiCard(it, ctx, lesson = null) {
+export function kanjiCard(it, ctx, lesson = null, opts = {}) {
   const m = it.mnemonic, now = Date.now();
   const rs = readingStates(it.id, ctx.links, ctx.kuser, ctx.cfg.status, now, lesson);
   const row = type => {
@@ -30,8 +32,8 @@ export function kanjiCard(it, ctx, lesson = null) {
       <div class="small"><span class="muted">${esc(toRomaji(v.kana))}</span> · ${esc(v.meaning)}</div>
       <div class="small muted">${r ? `${esc(it.ch)} = <span class="jp">${esc(w.sound)}</span> (${r.type === 'on' ? 'on' : 'kun'}${w.kind === 'sound-change' ? ', sound change' : ''})` : esc(KIND_LABEL[w.kind] || '')} · ${esc(w.when)}</div></div>`;
   }).join('');
-  return `<div class="tcard kcard"><div class="tc-main jp big-k">${esc(it.ch)}</div><div class="tc-mean">${esc(it.meaning)}</div>
-    ${m ? `<div class="mn">${m.pic ? esc(m.pic) + ' ' : ''}<b>${esc(m.parts)}</b><br>${esc(m.story).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')}</div>` : ''}
+  return `<div class="tcard kcard" ${opts.i != null ? `data-card="k${opts.i}"` : ''}><div class="kc-ch jp">${esc(it.ch)}</div><div class="kc-mean">${esc(it.meaning)}</div>
+    ${m ? kanjiMnemo(it) : ''}
     ${row('on')}${row('kun')}
     ${words ? `<div class="small muted" style="margin-top:.5rem">Words with ${esc(it.ch)} from the course</div>${words}` : '<div class="small muted">No course word uses this kanji yet.</div>'}</div>`;
 }
@@ -53,19 +55,14 @@ const rand = Math.random;
 
 /** A teaching card for one item, built from its catalog entry. */
 export function itemCard(it, opts = {}) {
-  const f = opts.furigana !== false;
-  if (it.type === 'vocab') return `<div class="tcard"><div class="tc-main jp">${esc(it.word)} ${speakBtn(it.kana)}</div>${it.word !== it.kana ? `<div class="tc-kana jp">${esc(it.kana)} <span class="muted small">${esc(toRomaji(it.kana))}</span></div>` : ''}<div class="tc-mean">${esc(it.meaning)}</div>${opts.ctx ? wordKanjiLine(it, opts.ctx, opts.lesson) : ''}${opts.status ? `<div class="small muted">${esc(STATUS_LABEL[opts.status] || opts.status)}</div>` : ''}</div>`;
-  if (it.type === 'kanji' && opts.ctx) return kanjiCard(it, opts.ctx, opts.lesson);
-  if (it.type === 'kanji') {
-    const m = it.mnemonic;
-    return `<div class="tcard"><div class="tc-main jp big-k">${esc(it.ch)}</div><div class="tc-mean">${esc(it.meaning)}</div>
-      <div class="small muted jp">${it.kun ? 'kun: ' + esc(it.kun) : ''} ${it.on ? ' · on: ' + esc(it.on) : ''}</div>
-      ${m ? `<div class="mn">${m.pic ? esc(m.pic) + ' ' : ''}<b>${esc(m.parts)}</b><br>${esc(m.story).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')}</div>` : ''}</div>`;
-  }
-  if (it.type === 'grammar') return `<div class="tcard"><div class="tc-main jp">${esc(it.pattern)}</div><div class="tc-mean">${esc(it.meaning)}</div>
-    <div class="small jp">${esc(it.form || '')}</div><p class="small">${esc(it.note || '')}</p>
-    ${it.examples.slice(0, 3).map(e => `<div class="ex"><span class="jp">${markupHtml(e[0], f)}</span> ${speakBtn(e[0].replace(/\{[^}]*\}|[\[\] ]/g, ''))}<div class="small muted">${esc(e[1])}</div></div>`).join('')}</div>`;
-  if (it.type === 'kana') return `<div class="tcard"><div class="tc-main jp big-k">${esc(it.ch)} ${speakBtn(it.mcqOnly ? '' : it.ch)}</div><div class="tc-mean">${esc(it.ro)}</div>${it.mn ? `<div class="mn">${esc(it.pic || '')} ${esc(it.mn)}</div>` : ''}</div>`;
+  const f = opts.furigana !== false, i = opts.i ?? 0;
+  if (it.type === 'vocab' && opts.ctx) return wordCard(it, i, opts.ctx, wordKanjiLine(it, opts.ctx, opts.lesson) + (opts.status ? `<div class="small muted">${esc(STATUS_LABEL[opts.status] || opts.status)}</div>` : ''));
+  if (it.type === 'vocab') return `<div class="word-card"><div class="wc-top"><div class="wc-word jp">${esc(it.word)}</div>${speakBtn(it.kana)}</div>${it.word !== it.kana ? `<div class="jp muted">${esc(it.kana)}</div>` : ''}<div class="romaji">${esc(toRomaji(it.kana))}</div><div class="wc-mean">${esc(it.meaning)}</div></div>`;
+  if (it.type === 'kanji' && opts.ctx) return kanjiCard(it, opts.ctx, opts.lesson, { i: opts.i });
+  if (it.type === 'kanji') return `<div class="tcard kcard"><div class="kc-ch jp">${esc(it.ch)}</div><div class="kc-mean">${esc(it.meaning)}</div>
+      <div class="small muted jp">${it.kun ? '訓 ' + esc(it.kun) : ''} ${it.on ? ' · 音 ' + esc(it.on) : ''}</div>${kanjiMnemo(it)}</div>`;
+  if (it.type === 'grammar') return grammarPanel(it, f) + (it.note ? `<p class="gp-note small">${esc(it.note)}</p>` : '');
+  if (it.type === 'kana') return kanaCard(it, i);
   return '';
 }
 
@@ -108,32 +105,84 @@ export function createStudyScreen(ctx, refresh) {
     const cur = lesson ? lesson.id : null;
     const makerOpts = { readingWords: kid => readingQuestionWords(kid, ctx.links, ctx.kuser, cat, cur), typed: ctx.settings.typedAnswers !== false, listen: ctx.settings.listenQuestions !== false };
     const run = createRun({ cat, items, makerOpts, build: ctx.cfg.app.build, history: history(), rand, newId: ctx.newId, clock: () => Date.now(), slowMs: ctx.cfg.planner.slowAnswerMs, slowTypedMs: ctx.cfg.planner.slowTypedAnswerMs, context: mode, retry: mode !== 'recap' });
-    st = { mode, arg, title, items, lesson, run, phase: teach && items.length ? 'teach' : 'quiz', last: null, startedAt: Date.now(), quizAt: teach && items.length ? null : Date.now() };
+    const steps = teachSteps(mode, lesson, items, teach);
+    st = { mode, arg, title, items, lesson, run, steps, step: 0, phase: steps.length && items.length ? 'teach' : 'quiz', last: null, startedAt: Date.now(), quizAt: steps.length && items.length ? null : Date.now(), uid: Date.now() };
+    if (st.phase === 'teach') st.pendingNarrate = true;
+  }
+
+  /** The teaching part, split into V1-style steps. Questions follow as before. */
+  function teachSteps(mode, lesson, items, teach) {
+    const cat = ctx.cat, of = t => items.map(id => cat.byId[id]).filter(x => x && x.type === t);
+    const steps = [];
+    if (mode === 'lesson') steps.push({ type: 'intro', title: 'Sensei' });
+    if (!teach) return steps;
+    if (mode === 'repair') return [{ type: 'cards', title: 'Look again', items: items.map(id => cat.byId[id]).filter(Boolean) }];
+    const chunk = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; };
+    chunk(of('kana'), 6).forEach(c => steps.push({ type: 'kana', title: 'New kana', items: c }));
+    chunk(of('vocab'), 6).forEach(c => steps.push({ type: 'words', title: 'New words', items: c }));
+    if (of('kanji').length) steps.push({ type: 'kanji', title: 'Kanji focus', items: of('kanji') });
+    of('grammar').forEach(g => steps.push({ type: 'grammar', title: 'Grammar', g }));
+    const pz = orderPuzzles(of('grammar'), rand);
+    if (pz.length) steps.push({ type: 'tiles', title: 'Sentence building', puzzles: pz, idx: 0 });
+    return steps;
+  }
+
+  function stepper() {
+    const n = st.steps.length + 2, cur = st.phase === 'teach' ? st.step : st.phase === 'quiz' ? st.steps.length : n - 1;
+    const label = st.phase === 'teach' ? st.steps[st.step].title : st.phase === 'quiz' ? 'Questions' : 'Summary';
+    return `<div class="stepper">${Array.from({ length: n }, (_, i) => `<span class="${i < cur ? 'done' : i === cur ? 'cur' : ''}"></span>`).join('')}</div>
+      <div class="muted small">${esc(label)} · step ${cur + 1} of ${n}</div>`;
+  }
+
+  function teachHtml(f) {
+    const s = st.steps[st.step], key = `st-${st.uid}-${st.step}`;
+    const lid = st.lesson && st.lesson.id;
+    const next = (label = 'Continue →') => `<div class="row-end">${st.step > 0 ? '<button class="btn ghost" data-act="stepPrev">← Back</button>' : ''}<button class="btn primary" data-act="stepNext">${st.step === st.steps.length - 1 ? 'Start the questions →' : label}</button></div>`;
+    switch (s.type) {
+      case 'intro': return senseiPanel(key, lessonIntro(st.lesson, ctx.cat)) + next("Let's begin →");
+      case 'kana': return senseiPanel(key, kanaScript(s.items), { cls: 'compact' }) + `<div class="word-grid">${s.items.map((k, i) => kanaCard(k, i)).join('')}</div>` + next("I've got these →");
+      case 'words': return senseiPanel(key, wordsScript(s.items), { cls: 'compact' }) + `<p class="muted small">Tap 🔊 on a card to hear it again.</p>
+        <div class="word-grid">${s.items.map((v, i) => itemCard(v, { furigana: f, ctx, lesson: lid, i })).join('')}</div>` + next("I've read these →");
+      case 'kanji': return senseiPanel(key, kanjiScript(s.items), { cls: 'compact' }) + `<div class="kanji-grid">${s.items.map((k, i) => itemCard(k, { ctx, lesson: lid, i })).join('')}</div>` + next();
+      case 'grammar': return senseiPanel(key, grammarScript(s.g)) + grammarPanel(s.g, f) + next();
+      case 'tiles': return orderHtml(s.puzzles[s.idx], s.idx, s.puzzles.length, f);
+      case 'cards': return `<p class="muted">Look at each one again, slowly. Say the words aloud. Then answer a question on each.</p>
+        <div class="word-grid">${s.items.map((it, i) => itemCard(it, { furigana: f, ctx, i })).join('')}</div>` + next('Start the questions →');
+    }
+    return '';
+  }
+  function goStep(i) {
+    hush();
+    if (i >= st.steps.length) { st.phase = 'quiz'; st.quizAt = Date.now(); }
+    else { st.step = Math.max(0, i); st.pendingNarrate = true; }
+    scrollTo(0, 0);
   }
 
   function render() {
     if (!st) return '<p>Nothing to study.</p>';
     const f = ctx.settings.showFurigana !== false;
-    const head = `<p><a href="#/">← Today</a></p><h1>${esc(st.title)}</h1>${ctx.saveError ? `<div class="card err">${esc(ctx.saveError)}</div>` : ''}`;
+    const t = st.lesson ? ctx.cat.themeById[st.lesson.theme] : null;
+    const head = `<div class="lesson-head" style="--tc:${esc((t && t.color) || 'var(--accent)')}">
+      <a class="back" href="${t ? '#/theme/' + t.id : '#/'}">← ${t ? `${esc(t.icon || '')} Theme ${t.no}` : 'Today'}</a>
+      <div class="lh-title">${esc(st.title)}</div>${stepper()}</div>${ctx.saveError ? `<div class="card err">${esc(ctx.saveError)}</div>` : ''}`;
     if (!st.items.length) return head + '<p class="muted">Nothing here right now.</p><a class="btn primary" href="#/">Back to Today</a>';
     if (st.phase === 'teach') {
-      return head + `<p class="muted">${st.mode === 'repair' ? 'Look at each one again, slowly. Say the words aloud. Then answer a question on each.' : `${st.items.length} new items. Read each card and listen; then answer a question on each.`}</p>
-        <div class="tgrid">${st.items.map(id => itemCard(ctx.cat.byId[id], { furigana: f, ctx, lesson: st.lesson && st.lesson.id })).join('')}</div>
-        <button class="btn primary" data-act="begin">I've studied these: start questions</button>`;
+      const enter = st.shownStep !== st.step; st.shownStep = st.step;
+      return head + `<div class="lesson-body ${enter ? 'enter' : ''}" style="--tc:${esc((t && t.color) || 'var(--accent)')}">${teachHtml(f)}</div>`;
     }
     if (st.phase === 'done') return head + st.summary;
-    const bar = `<div class="progress"><span style="width:${Math.round(100 * st.run.results.length / Math.max(1, st.run.total))}%"></span></div>`;
+    const bar = `<div class="progress"><span style="width:${Math.round(100 * st.run.results.length / Math.max(1, st.run.total))}%"></span></div><div class="muted small q-count">${st.run.results.length} answered · ${st.run.total} questions</div>`;
     if (st.last) {
       const { correct, question: q } = st.last, it = ctx.cat.byId[q.item];
-      return head + bar + `<div class="card qcard ${correct ? 'good' : 'bad'}"><div class="verdict">${correct ? '✓ Correct' : '✗ Not quite'}</div>
+      return head + bar + `<div class="card qcard ${correct ? 'good' : 'bad'} pop"><div class="verdict">${correct ? '✓ Correct' : '✗ Not quite'}</div>
         ${promptHtml(q, f)}${q.input === 'typed'
           ? `<div class="typed-fb">${correct ? '' : `<div>You typed: <span class="jp">${esc(st.last.choice ? fromRomaji(st.last.choice) : '(no answer)')}</span></div>`}<div>Answer: <b class="jp">${esc(q.expected)}</b> <span class="muted">${esc(q.expectedRomaji)}</span>${q.produceWord && q.produceWord !== q.expected ? ` · <span class="jp">${esc(q.produceWord)}</span>` : ''}</div></div>`
           : `<div class="opts">${q.options.map((o, i) => `<div class="opt ${i === q.answer ? 'right' : i === st.last.choice ? 'wrong' : ''} ${q.jpOptions ? 'jp' : ''}">${esc(o)}</div>`).join('')}</div>`}
-        ${itemCard(it, { furigana: f, ctx, lesson: st.lesson && st.lesson.id })}${!correct ? '<p class="small muted">This one will come back at the end.</p>' : ''}
+        <div class="fb-card">${itemCard(it, { furigana: f, ctx, lesson: st.lesson && st.lesson.id })}</div>${!correct ? '<p class="small muted">This one will come back at the end.</p>' : ''}
         <button class="btn primary" data-act="next" autofocus>Next ⏎</button></div>`;
     }
     const q = st.run.next();
-    if (!q) return finish(head);
+    if (!q) { finish(head); return render(); }
     st.q = q;
     if (q.audio && (q.prompt.kind === 'word' || q.prompt.kind === 'kana' || q.prompt.kind === 'listen')) setTimeout(() => speak(q.audio), 150);
     if (q.input === 'typed') return head + bar + `<div class="card qcard">${promptHtml(q, f)}
@@ -158,15 +207,41 @@ export function createStudyScreen(ctx, refresh) {
     } else if (r.results.length) save(sess).then(refresh, () => {}); else refresh();
     const missed = [...new Set(r.results.filter(x => !x.correct).map(x => x.item))];
     st.phase = 'done';
-    st.summary = `<div class="card"><div class="big">${Math.round(score * 100)}%</div><div class="muted">${first.filter(x => x.correct).length} of ${first.length} right first time · ${Math.round((Date.now() - st.startedAt) / 60000)} min</div>${extra}
-      ${missed.length ? `<h2>To look at again</h2><div class="tgrid">${missed.map(id => itemCard(ctx.cat.byId[id], { ctx })).join('')}</div>` : ''}
-      <a class="btn primary" href="#/">Back to Today</a></div>`;
+    const pctScore = Math.round(score * 100), band = score >= 0.8 ? 'good' : score >= 0.6 ? 'mid' : 'low';
+    st.summary = `<div class="card summary pop"><div class="sum-score ${band}"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" style="stroke-dasharray:${(326.7 * score).toFixed(1)} 326.7"/></svg><div class="ring-num">${pctScore}%</div></div>
+      <div class="muted center">${first.filter(x => x.correct).length} of ${first.length} right first time · ${Math.round((Date.now() - st.startedAt) / 60000)} min</div>
+      ${senseiLine(score)}${extra}
+      ${missed.length ? `<h2>To look at again</h2><div class="word-grid">${missed.map((id, i) => itemCard(ctx.cat.byId[id], { ctx, i })).join('')}</div>` : ''}
+      <div class="row-end"><a class="btn primary" href="#/">Back to Today</a></div></div>`;
     return head + st.summary;
   }
 
   function bind(rerender) {
     const act = a => document.querySelector(`[data-act="${a}"]`);
-    if (act('begin')) act('begin').onclick = () => { st.phase = 'quiz'; st.quizAt = Date.now(); rerender(); };
+    bindSensei();
+    if (st && st.phase === 'teach' && st.pendingNarrate) {
+      st.pendingNarrate = false;
+      const key = `st-${st.uid}-${st.step}`;
+      if (ctx.settings.senseiAuto !== false && document.querySelector(`[data-narrate="${key}"]`)) setTimeout(() => narrate(key), 250);
+    }
+    if (act('stepNext')) act('stepNext').onclick = () => { goStep(st.step + 1); rerender(); };
+    if (act('stepPrev')) act('stepPrev').onclick = () => { goStep(st.step - 1); rerender(); };
+    // sentence-building tiles: practice only, nothing is saved
+    const tiles = st && st.phase === 'teach' && st.steps[st.step].type === 'tiles' ? st.steps[st.step] : null;
+    if (tiles) {
+      const pz = tiles.puzzles[tiles.idx];
+      document.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => {
+        if (pz.result != null) return;
+        const ci = +b.dataset.tile;
+        if (b.dataset.where === 'pool') pz.picked.push(ci); else pz.picked = pz.picked.filter(x => x !== ci);
+        rerender();
+      });
+      const finishPz = ok => { pz.result = ok; if (!ok) pz.picked = pz.chunks.map((_, i) => i); speak(surface(pz.ex[0])); rerender(); };
+      if (act('tileCheck')) act('tileCheck').onclick = () => finishPz(pz.picked.map(ci => pz.chunks[ci].replace(/\{[^}]*\}|[\[\]]/g, '')).join('') === pz.answer);
+      if (act('tileGiveUp')) act('tileGiveUp').onclick = () => finishPz(false);
+      if (act('tileSkip')) act('tileSkip').onclick = () => { goStep(st.step + 1); rerender(); };
+      if (act('tileNext')) act('tileNext').onclick = () => { if (tiles.idx < tiles.puzzles.length - 1) tiles.idx++; else goStep(st.step + 1); rerender(); };
+    }
     if (act('again')) act('again').onclick = () => { start(st.mode, st.arg); rerender(); };
     if (act('next')) act('next').onclick = () => { st.last = null; rerender(); };
     const submitTyped = async text => { const res = st.run.answer(text); st.last = { ...res, choice: text }; try { await save(res.event); } finally { rerender(); } };
@@ -185,6 +260,7 @@ export function createStudyScreen(ctx, refresh) {
     });
     document.onkeydown = e => {
       if (!st || location.hash.indexOf('#/study') !== 0) return;
+      if (st.phase === 'teach') { if (e.key === 'Enter' && act('stepNext') && e.target === document.body) { e.preventDefault(); act('stepNext').click(); } return; }
       if (st.last && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act('next') && act('next').click(); }
       else if (!st.last && /^[1-4]$/.test(e.key) && !document.getElementById('typed')) { const b = document.querySelector(`[data-choice="${+e.key - 1}"]`); b && b.click(); }
     };

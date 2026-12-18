@@ -15,6 +15,7 @@ import { itemStatus } from '../core/evidence.js';
 import { buildPlan, forecast } from '../core/learn/plan.js';
 import { createStudyScreen, todaysNew } from './study.js';
 import { speak } from './ui.js';
+import { senseiPanel, bindSensei, hush } from './lesson-ui.js';
 import { STATUS_LABEL } from './labels.js';
 import { buildKanjiLinks } from '../core/learn/readings.js';
 import { userKanjiState, readingStates } from '../core/learn/kanji-progress.js';
@@ -107,11 +108,13 @@ async function route() {
   const m = re ? h.match(re) : [];
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === nav));
   $('#who').textContent = user() ? user().displayName + ' ▾' : '';
+  if (!h.startsWith('#/study')) hush();
   try { $('#main').innerHTML = await view(...m.slice(1)); bind(); }
   catch (e) { $('#main').innerHTML = `<div class="card err"><b>Something went wrong.</b><br>${esc(e.message)}</div>`; console.error(e); }
   scrollTo(0, 0);
 }
 function bind() {
+  bindSensei();
   document.querySelectorAll('[data-say]').forEach(b => b.onclick = e => { e.stopPropagation(); speak(b.dataset.say); });
   if (location.hash.startsWith('#/study')) ctx.study.bind(() => { $('#main').innerHTML = ctx.study.render(); bind(); });
   document.querySelectorAll('[data-user]').forEach(b => b.onclick = async () => { await ctx.auth.signIn(b.dataset.user); await startSession(); location.hash = '#/'; });
@@ -125,7 +128,7 @@ function bind() {
   if (so) so.onclick = async () => { await ctx.auth.signOut(); ctx.session = null; location.hash = '#/signin'; };
   const d = $('#examDate');
   if (d) d.onchange = async () => { ctx.settings = await ctx.session.repo.saveSettings({ examDate: d.value }); $('#saved').textContent = 'Saved.'; };
-  ['typedAnswers', 'listenQuestions'].forEach(k => { const el = $('#' + k); if (el) el.onchange = async () => { ctx.settings = await ctx.session.repo.saveSettings({ [k]: el.checked }); $('#qSaved').textContent = 'Saved.'; }; });
+  ['typedAnswers', 'listenQuestions', 'senseiAuto'].forEach(k => { const el = $('#' + k); if (el) el.onchange = async () => { ctx.settings = await ctx.session.repo.saveSettings({ [k]: el.checked }); $('#qSaved').textContent = 'Saved.'; }; });
   const im = $('#importFile');
   if (im) im.onchange = async () => {
     try { const res = await ctx.session.repo.importData(JSON.parse(await im.files[0].text())); await startSession(); $('#importMsg').textContent = `Imported: ${res.added} new events, ${res.skipped} already here.`; }
@@ -185,12 +188,20 @@ function viewToday() {
   const acc = p.accuracy;
   const fc = forecast(p.cards, ctx.engine, Date.now(), 7);
   const kana = p.nextKana && L(p.nextKana);
-  return `<h1>Today</h1>
+  const curL = L(p.lessons[0] || p.next || '') , curT = curL && cat.themeById[curL.theme];
+  const greet = !ctx.events.length ? window.SENSEI && window.SENSEI.hello
+    : nextStep ? `おかえりなさい! Welcome back. ${nextStep.key === 'review' ? `You have ${nextStep.n} reviews waiting. Let's start with those, while your memory is fresh.` : nextStep.key === 'lesson' ? `Today we continue with ${L(p.lessons[0]).title}.` : nextStep.key === 'repair' ? 'A few items keep slipping. Let us look at them together.' : "Let's do a quick recap of today's new words."}`
+    : 'よくできました! Everything is done for today. Rest is part of learning too.';
+  return `<div class="hero"><div><div class="eyebrow">JLPT N4 · ${esc(new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</div>
+      <h1 class="hero-h">ようこそ、${esc(user().displayName)}さん!</h1>
+      ${curT ? `<div class="muted">You are in <b>${esc(curT.icon || '')} Theme ${curT.no}: ${esc(curT.title)}</b>. Short sessions every day beat long cramming sessions.</div>` : ''}</div>
+      <div class="countdown"><div class="cd-num">${days}</div><div class="small">days to the exam</div></div></div>
+    ${greet ? senseiPanel('today', greet, { cls: 'compact' }) : ''}
     ${backupDue() ? `<div class="card warn small">Your study data lives only in this browser. <a href="#/settings">Download a backup</a> (about once a week during the trial).</div>` : ''}
     <div class="grid">
-      <div class="card"><div class="muted small">Exam</div><div class="big">${days} days</div><div class="small muted">${esc(ctx.settings.examDate)}</div></div>
-      <div class="card"><div class="muted small">Accuracy, last ${ctx.cfg.planner.accuracyWindowDays} days</div><div class="big">${acc.acc == null ? '–' : Math.round(acc.acc * 100) + '%'}</div><div class="small muted">${n(acc.n)} answers</div></div>
-      <div class="card"><div class="muted small">New items today</div><div class="big">${p.newItems.newToday} / ${p.newItems.newToday + p.newItems.budget}</div><div class="small muted">kanji ${p.newItems.kanjiToday} / ${ctx.cfg.planner.maxNewKanjiPerDay} · grammar ${p.newItems.grammarToday} / ${ctx.cfg.planner.maxNewGrammarPerDay}</div></div>
+      <div class="card stat"><div class="muted small">Accuracy, last ${ctx.cfg.planner.accuracyWindowDays} days</div><div class="big">${acc.acc == null ? '–' : Math.round(acc.acc * 100) + '%'}</div><div class="small muted">${n(acc.n)} answers</div></div>
+      <div class="card stat"><div class="muted small">Reviews due</div><div class="big">${p.due.length}</div><div class="small muted">${p.repair.length ? p.repair.length + ' to repair' : 'missed items first'}</div></div>
+      <div class="card stat"><div class="muted small">New items today</div><div class="big">${p.newItems.newToday} / ${p.newItems.newToday + p.newItems.budget}</div><div class="small muted">kanji ${p.newItems.kanjiToday} / ${ctx.cfg.planner.maxNewKanjiPerDay} · grammar ${p.newItems.grammarToday} / ${ctx.cfg.planner.maxNewGrammarPerDay}</div></div>
     </div>
     <div class="card next">${nextStep ? `<a class="btn primary big-btn" href="${nextStep.href}">Next: ${esc(nextStep.label)}${nextStep.key === 'review' ? ` (${nextStep.n})` : ''} →</a>` : `<div class="big">All done for today 🎉</div><p class="muted">Come back tomorrow; reviews will be waiting.</p>`}
       <p class="small muted">${esc(p.reason)}${p.blockedBy ? ' ' + esc(p.blockedBy) : ''}</p>
@@ -259,9 +270,16 @@ function confusionsHtml(reviews) {
 }
 
 function viewThemes() {
-  return `<h1>Themes</h1><p class="muted">The same ${ctx.cat.themes.length} themes, lessons and ids as V1, read from V1's data files.</p>
-    <div class="card themes">${ctx.cat.themes.map(t => `<a href="#/theme/${t.id}"><span class="no">${t.no}</span><span>${esc(t.icon || '')}</span><span style="flex:1">${esc(t.title)} <span class="jp muted small">${esc(t.jp || '')}</span></span>
-      <span class="badge">${esc(t.lv)}</span><span class="small muted">${t.vocab.length}w · ${t.kanji.length}k · ${t.grammar.length}g</span></a>`).join('')}</div>`;
+  const done = ctx.plan.done;
+  return `<h1>Themes</h1><p class="muted">${ctx.cat.themes.length} themes. The kana track runs alongside the others. Take them at your own pace; lessons are never locked.</p>
+    <div class="theme-list">${ctx.cat.themes.map(t => {
+      const learn = t.lessons.filter(l => l.kind === 'learn' || l.kind === 'kana'), nDone = t.lessons.filter(l => done.has(l.id)).length;
+      return `<a class="card theme-row" href="#/theme/${t.id}" style="--tc:${esc(t.color || 'var(--accent)')}"><div class="tr-ic">${esc(t.icon || '')}</div>
+        <div class="tr-body"><div class="tr-title">${t.no}. ${esc(t.title)} <span class="jp muted small">${esc(t.jp || '')}</span> <span class="lv">${esc(t.lv)}</span></div>
+          <div class="small muted">${learn.length} lessons · ${t.vocab.length} words · ${t.kanji.length} kanji · ${t.grammar.length} grammar</div>
+          <div class="pbar"><i style="width:${Math.round(100 * nDone / Math.max(1, t.lessons.length))}%"></i></div></div>
+        <div class="small muted">${nDone}/${t.lessons.length}</div></a>`;
+    }).join('')}</div>`;
 }
 
 function viewTheme(id) {
@@ -274,13 +292,18 @@ function viewTheme(id) {
     : x.type === 'kanji' ? `<span class="it jp" title="${esc(x.meaning)}">${esc(x.ch)}</span>`
     : x.type === 'kana' ? `<span class="it jp">${esc(x.ch || x.id.slice(3))}</span>`
     : `<span class="it jp" title="${esc(x.meaning)}">${esc(x.pattern)}</span>`;
-  return `<p><a href="#/themes">← Themes</a></p><h1>${esc(t.icon || '')} Theme ${t.no}: ${esc(t.title)}</h1>
-    <p class="muted">${esc(t.lv)} · ${t.lessons.length} lessons · content ${badge('unverified')}</p>
+  const sd = window.SENSEI && window.SENSEI.themes && window.SENSEI.themes[t.id];
+  return `<p><a href="#/themes">← Themes</a></p>
+    <div class="theme-hero" style="--tc:${esc(t.color || 'var(--accent)')}"><div class="th-ic">${esc(t.icon || '')}</div><div><div class="eyebrow">Theme ${t.no} · ${esc(t.lv)}</div><h1>${esc(t.title)}</h1><div class="jp">${esc(t.jp || '')}</div></div></div>
+    ${sd && sd.intro ? senseiPanel('theme-' + t.id, sd.intro + (sd.think ? ' ' + sd.think : ''), { cls: 'compact' }) : ''}
+    ${sd && (sd.do || sd.avoid) ? `<div class="grid ctx-grid">${sd.do && sd.do.length ? `<div class="ctx-col do"><b>✓ Do</b><ul>${sd.do.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${sd.avoid && sd.avoid.length ? `<div class="ctx-col avoid"><b>✗ Avoid</b><ul>${sd.avoid.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
+    <p class="muted small">${t.lessons.length} lessons · content ${badge('unverified')}</p>
+    <div class="path" style="--tc:${esc(t.color || 'var(--accent)')}">
     ${t.lessons.map(l => {
       const groups = [['Words', l.vocab], ['Kanji', l.kanji], ['Grammar', l.grammar], ['Kana', l.kana]].filter(([, a]) => a.length);
-      return `<div class="card lesson"><h3>${l.n}. ${esc(l.title)} <span class="badge">${esc(l.kind)}</span> ${done.has(l.id) ? '<span class="badge ok">done</span>' : ''} <a class="small" href="#/study/lesson/${encodeURIComponent(l.id)}">${done.has(l.id) ? 'study again' : 'start'}</a></h3>
-        ${groups.length ? groups.map(([lab, ids]) => `<div class="small muted">${lab}</div><div class="items">${ids.map(i => it(i) ? chip(it(i)) : `<span class="it err">${esc(i)}?</span>`).join('')}</div>`).join('') : '<div class="small muted">Built from earlier lessons when it runs.</div>'}</div>`;
-    }).join('')}`;
+      return `<div class="station ${done.has(l.id) ? 'done' : ''}"><div class="st-dot">${done.has(l.id) ? '✓' : l.n}</div><div class="card lesson st-card"><h3>${esc(l.title)} <span class="badge">${esc(l.kind)}</span> ${done.has(l.id) ? '<span class="badge ok">done</span>' : ''} <a class="btn sm ${done.has(l.id) ? '' : 'primary'}" href="#/study/lesson/${encodeURIComponent(l.id)}">${done.has(l.id) ? 'Study again' : 'Start →'}</a></h3>
+        ${groups.length ? groups.map(([lab, ids]) => `<div class="small muted">${lab}</div><div class="items">${ids.map(i => it(i) ? chip(it(i)) : `<span class="it err">${esc(i)}?</span>`).join('')}</div>`).join('') : '<div class="small muted">Built from earlier lessons when it runs.</div>'}</div></div>`;
+    }).join('')}</div>`;
 }
 
 function viewContent() {
@@ -309,7 +332,8 @@ function viewSettings() {
       <p class="small muted">Yours only. The planner fits new material into this time after reviews. Default: ${esc(ctx.cfg.app.userDefaults.dailyMinutes)}.</p></div>
     <div class="card"><h2 style="margin-top:0">Questions</h2>
       <label><input type="checkbox" id="typedAnswers" ${ctx.settings.typedAnswers !== false ? 'checked' : ''}> Type readings and Japanese words (recall) instead of choosing them</label><br>
-      <label><input type="checkbox" id="listenQuestions" ${ctx.settings.listenQuestions !== false ? 'checked' : ''}> Include listen-first questions (hear a word, choose its meaning)</label>
+      <label><input type="checkbox" id="listenQuestions" ${ctx.settings.listenQuestions !== false ? 'checked' : ''}> Include listen-first questions (hear a word, choose its meaning)</label><br>
+      <label><input type="checkbox" id="senseiAuto" ${ctx.settings.senseiAuto !== false ? 'checked' : ''}> Hoshi-sensei reads each lesson step aloud automatically</label>
       <span id="qSaved" class="small muted"></span>
       <p class="small muted">Yours only. Meaning and grammar questions stay multiple choice, like the exam.</p></div>
     <div class="card"><h2 style="margin-top:0">Your data</h2><p class="small" id="usage">…</p>

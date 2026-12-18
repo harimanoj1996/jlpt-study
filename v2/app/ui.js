@@ -1,5 +1,6 @@
 /* Small rendering helpers shared by the screens. */
 import { parse } from '../core/learn/text.js';
+import { stop as stopNarration } from './voice.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const n = x => Number(x).toLocaleString('en-GB');
@@ -26,6 +27,7 @@ export function clipKey(voice, text) {
 let audio = null;
 export function speak(text) {
   if (!text) return;
+  try { stopNarration(); } catch (e) { }
   try { if (audio) audio.pause(); } catch (e) { }
   try { speechSynthesis.cancel(); } catch (e) { }
   const urls = ['../audio/' + clipKey('jf_alpha', text) + '.mp3', '../tts?v=jf_alpha&t=' + encodeURIComponent(text)];

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "build":"p1-2026-12-18b",
+  "build":"p1-ui-2026-12-18",
   "auth": {
     "provider": "local-dev"
   },
@@ -19,6 +19,7 @@
     "showFurigana": true,
     "typedAnswers": true,
     "listenQuestions": true,
+    "senseiAuto": true,
     "lastExportAt": null
   },
   "v1": {
