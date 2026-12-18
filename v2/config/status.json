@@ -1,0 +1,9 @@
+{
+  "note": "Thresholds for statuses worked out from the answer log. Proposed in the Stage 2 design; adjust here, not in code.",
+  "reviewingGapDays": 1,
+  "retainedGapDays": 7,
+  "masteredGapDays": 21,
+  "masteredQuestionTypes": 2,
+  "leechLapses": 3,
+  "leechWindowDays": 14
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V2 tests</title>
+<style>body{font:14px/1.5 ui-monospace,Menlo,monospace;margin:1rem;white-space:pre-wrap}.f{color:#c92a2a}</style></head>
+<body><b>V2 unit tests (browser)</b>
+<div id="out"></div>
+<script src="../../src/data/vocab.js"></script><script src="../../src/data/vocab_n4.js"></script><script src="../../src/data/grammar.js"></script>
+<script src="../../src/data/kanji.js"></script><script src="../../src/data/course.js"></script><script src="../../src/data/kana.js"></script>
+<script src="../../src/data/mnemonics.js"></script><script src="../../src/data/sensei.js"></script><script src="../../src/data/grammar_n4.js"></script>
+<script src="../../src/data/listening.js"></script>
+<script type="module">
+globalThis.__readJson = p => fetch('/' + p, { cache: 'no-cache' }).then(r => r.json());
+const out = document.getElementById('out');
+const { run } = await import('./all.js');
+const res = await run(s => { const d = document.createElement('div'); d.textContent = s; if (s.includes('✗')) d.className = 'f'; out.append(d); });
+document.title = `V2 tests: ${res.pass} passed, ${res.fails.length} failed`;
+window.__testResult = { pass: res.pass, fail: res.fails.length, skipped: res.skipped };
+</script></body></html>

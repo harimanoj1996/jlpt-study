@@ -1,0 +1,70 @@
+{
+  "note": "Daily plan settings. Nothing here is changed automatically: the only inputs measured from the learner are recent accuracy (needs minAnswersForAccuracy answers) and seconds per answer (needs time.minAnswersForTiming answers); below those, the starting values apply.",
+  "dailyMinutesTarget": [
+    60,
+    70
+  ],
+  "accuracyWindowDays": 7,
+  "allowance": [
+    {
+      "minAccuracy": 0.85,
+      "lessons": [
+        2,
+        3
+      ],
+      "newItems": 30
+    },
+    {
+      "minAccuracy": 0.75,
+      "lessons": [
+        1,
+        2
+      ],
+      "newItems": 20
+    },
+    {
+      "minAccuracy": 0.7,
+      "lessons": [
+        1,
+        1
+      ],
+      "newItems": 12
+    },
+    {
+      "minAccuracy": 0.0,
+      "lessons": [
+        0,
+        0
+      ],
+      "newItems": 0
+    }
+  ],
+  "minLessonsPerDay": 1,
+  "maxNewGrammarPerDay": 2,
+  "overdueCapMultiplier": 1.5,
+  "repairItemsPerDay": [
+    3,
+    5
+  ],
+  "returnAfterBreakDays": 3,
+  "minAnswersForAccuracy": 100,
+  "startingLessons": 2,
+  "reviewCapBase": 40,
+  "lessonPassScore": 0.7,
+  "checkPassScore": 0.8,
+  "reviewBatch": 20,
+  "slowAnswerMs": 15000,
+  "startingNewItems": 20,
+  "maxNewKanjiPerDay": 8,
+  "slowTypedAnswerMs": 25000,
+  "time": {
+    "note": "Used to fit new material into the user's daily minutes. Seconds per answer is measured from the user's own answers once there are enough.",
+    "defaultSecondsPerAnswer": 10,
+    "answerOverheadSeconds": 4,
+    "teachSecondsPerItem": 20,
+    "questionsPerNewItem": 1.5,
+    "reviewShareOfTime": 0.75,
+    "lookaheadDays": 3,
+    "minAnswersForTiming": 100
+  }
+}

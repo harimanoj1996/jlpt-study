@@ -1,0 +1,6 @@
+# Kokoro neural voices for JLPT Study (installed by the Install script)
+kokoro==0.9.4
+misaki[ja]==0.9.4
+soundfile>=0.13
+# English text model used by the af_heart voice (installed explicitly; its auto-download fails in uv environments)
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

@@ -1,0 +1,17 @@
+{
+  "level": "N4",
+  "source": "Project brief, Dec 2026. Not yet checked against the official JLPT site.",
+  "verified": false,
+  "booklets": [
+    { "id": "vocab", "label": "Language Knowledge (Vocabulary)", "minutes": 25 },
+    { "id": "grammarReading", "label": "Language Knowledge (Grammar) · Reading", "minutes": 55 },
+    { "id": "listening", "label": "Listening", "minutes": 35 }
+  ],
+  "scoringSections": [
+    { "id": "lkReading", "label": "Language Knowledge (Vocabulary, Grammar) · Reading", "booklets": ["vocab", "grammarReading"], "max": 120, "min": 38 },
+    { "id": "listening", "label": "Listening", "booklets": ["listening"], "max": 60, "min": 19 }
+  ],
+  "overall": { "max": 180, "pass": 90 },
+  "rawToScaled": "none",
+  "note": "Official scores are scaled. Raw percentages cannot be converted to official points, so V2 never predicts an official score."
+}

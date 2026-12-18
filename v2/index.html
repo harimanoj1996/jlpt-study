@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JLPT Study · V2</title>
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">JLPT Study <span class="tag">V2 · local dev</span></a>
+  <nav id="nav">
+    <a href="#/" data-r="today">Today</a>
+    <a href="#/themes" data-r="themes">Themes</a>
+    <a href="#/progress" data-r="progress">Progress</a>
+    <a href="#/content" data-r="content">Content</a>
+    <a href="#/settings" data-r="settings">Settings</a>
+    <a href="#/system" data-r="system">System</a>
+  </nav>
+  <a id="who" class="who" href="#/settings"></a>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<!-- V1 content files, read-only. V2 never edits them. -->
+<script src="../src/data/vocab.js"></script>
+<script src="../src/data/vocab_n4.js"></script>
+<script src="../src/data/grammar.js"></script>
+<script src="../src/data/kanji.js"></script>
+<script src="../src/data/course.js"></script>
+<script src="../src/data/kana.js"></script>
+<script src="../src/data/mnemonics.js"></script>
+<script src="../src/data/sensei.js"></script>
+<script src="../src/data/grammar_n4.js"></script>
+<script src="../src/data/listening.js"></script>
+<!-- ts-fsrs is NOT installed. When approved, add: <script src="vendor/ts-fsrs.js"></script> (exposes window.FSRS). -->
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

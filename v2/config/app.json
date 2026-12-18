@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "build":"p1-2026-12-18b",
+  "auth": {
+    "provider": "local-dev"
+  },
+  "storage": {
+    "backend": "indexedDB",
+    "prefix": "jlpt2:"
+  },
+  "scheduler": {
+    "default": "v1-baseline",
+    "userCanSwitch": false
+  },
+  "userDefaults": {
+    "examDate": "2027-07-04",
+    "dailyMinutes": 65,
+    "showRomaji": false,
+    "showFurigana": true,
+    "typedAnswers": true,
+    "listenQuestions": true,
+    "lastExportAt": null
+  },
+  "v1": {
+    "stateKeyPrefix": "jlpt-study-v2-",
+    "profileKey": "jlpt-profile",
+    "readOnly": true
+  }
+}

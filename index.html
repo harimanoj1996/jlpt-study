@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JLPT Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="jp">日本語</span> JLPT Study</a>
+  <nav class="nav">
+    <a data-nav="home" href="#/">Home</a>
+    <a data-nav="course" href="#/course">Course</a>
+    <a data-nav="review" href="#/review">Review <span class="due-pill"></span></a>
+    <a data-nav="practice" href="#/practice">Practice</a>
+    <a data-nav="train" href="#/train">Train</a>
+    <a data-nav="library" href="#/vocab">Library</a>
+    <a data-nav="progress" href="#/progress">Progress</a>
+    <a data-nav="plan" href="#/plan">Plan</a>
+    <a data-nav="settings" href="#/settings">⚙</a>
+  </nav>
+  <a class="pchip" id="pchip" href="#/profiles" title="Switch profile"></a>
+  <div class="quick">
+    <button class="qbtn" data-act="quick" data-arg="romaji" data-quick="romaji" title="Toggle romaji">ro</button>
+    <button class="qbtn jp" data-act="quick" data-arg="furigana" data-quick="furigana" title="Toggle furigana">ふ</button>
+  </div>
+</header>
+<main id="main"></main>
+<script src="src/data/vocab.js"></script>
+<script src="src/data/vocab_n4.js"></script>
+<script src="src/data/grammar.js"></script>
+<script src="src/data/kanji.js"></script>
+<script src="src/data/course.js"></script>
+<script src="src/data/kana.js"></script>
+<script src="src/data/mnemonics.js"></script>
+<script src="src/data/sensei.js"></script>
+<script src="src/data/grammar_n4.js"></script>
+<script src="src/data/listening.js"></script>
+<script src="src/data/wordtypes.js"></script>
+<script src="src/kana.js"></script>
+<script src="src/voice.js"></script>
+<script src="src/model.js"></script>
+<script src="src/quiz.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

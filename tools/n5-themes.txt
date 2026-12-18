@@ -1,0 +1,27 @@
+0	0	Hiragana & katakana
+1	1	People & introductions
+2	2	School, objects & location
+3	3	Places & going
+4	22	Transport & getting around
+5	23	Directions & going together
+6	4	Numbers & telling the time
+7	24	Parts of the day & the week
+8	25	Weeks, months & dates
+9	26	Daily routine
+10	5	Eating & food
+11	27	Likes, wants & ordering
+12	6	Buying & counting
+13	28	Quantities & clothes
+14	29	Colours & lending
+15	7	Family
+16	30	Describing people & the body
+17	31	Greetings
+18	8	Rooms & the て-form
+19	32	Around the house
+20	9	Everyday actions & free time
+21	33	Study, languages & plans
+22	10	Weather & seasons
+23	34	Nature & comparisons
+24	11	Good, bad & reasons
+25	35	How often, must & how-to
+26	12	N5 consolidation

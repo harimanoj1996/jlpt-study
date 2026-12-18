@@ -1,0 +1,25 @@
+27	13	Health & advice
+28	36	Too much & not needed
+29	14	Office talk
+30	37	Society & getting things done
+31	15	Experiences & plans
+32	38	Start, finish & deadlines
+33	16	Abilities & progress
+34	39	Decisions & habits
+35	17	Giving & receiving
+36	40	Favours & polite requests
+37	18	The four ifs
+38	41	Disasters & contrasts
+39	19	Looks, hearsay & seems
+40	42	Certainty & degree
+41	20	Keigo, passive & causative
+42	43	Rules, service & manners
+43	21	Purpose & "just"
+44	44	ところ & まま
+45	45	Everyday verbs
+46	46	More verbs & belongings
+47	47	Food, reasons & time words
+48	48	Loanwords
+49	49	Doing things
+50	50	People & everyday nouns
+51	51	Describing words & N4 final

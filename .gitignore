@@ -1,0 +1,10 @@
+# Local only — not part of the website
+.DS_Store
+.claude/
+tts/.venv/
+dist/
+PDFs/
+JLPT_N5_Learning_Plan_App_Brief.md
+# compiled helper binaries (the .swift sources are kept)
+tools/mergepdf
+tools/topdf
